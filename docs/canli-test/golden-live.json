@@ -1,14 +1,14 @@
 {
   "summary": {
     "model": "gemini-3.5-flash-lite",
-    "date": "2026-12-24T17:22:07.081Z",
+    "date": "2026-12-24T17:35:30.483Z",
     "total": 12,
     "pass": 12,
     "typeOk": 12,
     "deterministic": 12,
     "avgInputTokens": 1485,
-    "avgOutputTokens": 106,
-    "avgMs": 2741
+    "avgOutputTokens": 108,
+    "avgMs": 3725
   },
   "rows": [
     {
@@ -18,7 +18,7 @@
       "gotType": "countdown",
       "errors": [],
       "deterministic": true,
-      "ms": 4724,
+      "ms": 4512,
       "usage": {
         "input": 1486,
         "output": 102
@@ -39,10 +39,10 @@
       "gotType": "todo",
       "errors": [],
       "deterministic": true,
-      "ms": 2994,
+      "ms": 5843,
       "usage": {
         "input": 1480,
-        "output": 134
+        "output": 148
       },
       "output": {
         "type": "todo",
@@ -51,7 +51,7 @@
         "h": 3,
         "items": [
           {
-            "text": "rapor yazbaşla ve bitir",
+            "text": "rapor yaz",
             "done": false
           },
           {
@@ -72,7 +72,7 @@
       "gotType": "weather",
       "errors": [],
       "deterministic": true,
-      "ms": 2190,
+      "ms": 4235,
       "usage": {
         "input": 1469,
         "output": 79
@@ -92,10 +92,10 @@
       "gotType": "clock",
       "errors": [],
       "deterministic": true,
-      "ms": 3828,
+      "ms": 2964,
       "usage": {
         "input": 1470,
-        "output": 80
+        "output": 78
       },
       "output": {
         "type": "clock",
@@ -112,10 +112,10 @@
       "gotType": "note",
       "errors": [],
       "deterministic": true,
-      "ms": 1520,
+      "ms": 2596,
       "usage": {
         "input": 1476,
-        "output": 81
+        "output": 80
       },
       "output": {
         "type": "note",
@@ -132,7 +132,7 @@
       "gotType": "link",
       "errors": [],
       "deterministic": true,
-      "ms": 1003,
+      "ms": 2294,
       "usage": {
         "input": 1486,
         "output": 132
@@ -141,7 +141,7 @@
         "type": "link",
         "title": "Bağlantılarım",
         "w": 3,
-        "h": 3,
+        "h": 2,
         "links": [
           {
             "label": "GitHub",
@@ -161,10 +161,10 @@
       "gotType": "chart",
       "errors": [],
       "deterministic": true,
-      "ms": 1556,
+      "ms": 5465,
       "usage": {
         "input": 1495,
-        "output": 201
+        "output": 170
       },
       "output": {
         "type": "chart",
@@ -203,18 +203,19 @@
       "gotType": "countdown",
       "errors": [],
       "deterministic": true,
-      "ms": 5106,
+      "ms": 5195,
       "usage": {
         "input": 1473,
-        "output": 102
+        "output": 130
       },
       "output": {
         "type": "countdown",
-        "title": "Yılbaşı",
+        "title": "Yılbaşına Geri Sayım",
         "w": 3,
         "h": 2,
         "target": "2027-01-01T00:00",
-        "progress": false
+        "start": "2026-12-24T00:00",
+        "progress": true
       }
     },
     {
@@ -224,10 +225,10 @@
       "gotType": "todo",
       "errors": [],
       "deterministic": true,
-      "ms": 1601,
+      "ms": 985,
       "usage": {
         "input": 1479,
-        "output": 125
+        "output": 143
       },
       "output": {
         "type": "todo",
@@ -257,7 +258,7 @@
       "gotType": "weather",
       "errors": [],
       "deterministic": true,
-      "ms": 3632,
+      "ms": 5347,
       "usage": {
         "input": 1471,
         "output": 82
@@ -277,7 +278,7 @@
       "gotType": "update",
       "errors": [],
       "deterministic": true,
-      "ms": 3006,
+      "ms": 3921,
       "usage": {
         "input": 1516,
         "output": 111
@@ -301,7 +302,7 @@
         "model": "gemini-3.5-flash-lite",
         "provider": "gemini",
         "repaired": false,
-        "ms": 3006
+        "ms": 3921
       }
     },
     {
@@ -311,7 +312,7 @@
       "gotType": "delete",
       "errors": [],
       "deterministic": true,
-      "ms": 1736,
+      "ms": 1343,
       "usage": {
         "input": 1522,
         "output": 37
@@ -327,7 +328,7 @@
         "model": "gemini-3.5-flash-lite",
         "provider": "gemini",
         "repaired": false,
-        "ms": 1736
+        "ms": 1343
       }
     }
   ]

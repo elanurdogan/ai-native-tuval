@@ -74,10 +74,14 @@ label { display: grid; gap: .3rem; font-size: .9rem; }
 .todo li.done span { text-decoration: line-through; color: var(--muted); }
 .links a { color: var(--accent); text-decoration: none; font-weight: 500; }
 .links a:hover { text-decoration: underline; }
-.cd-big, .clock-big, .wx-big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clock-big, .wx-big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .clock-big { font-size: 2rem; }
-.cd-sub { color: var(--muted); font-size: .82rem; margin-top: .2rem; }
-.progress { height: 10px; border-radius: 99px; background: #efe9df; overflow: hidden; margin-top: .6rem; }
+.cd-sub { color: var(--muted); font-size: .82rem; margin-top: .3rem; }
+.cd-big { font-weight: 700; font-variant-numeric: tabular-nums; }
+.progress { height: 10px; border-radius: 99px; background: #efe9df; overflow: hidden; margin-top: .45rem; }
+.cd-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.cd-days { font-size: 1.6rem; }
+.cd-hms { font-size: .95rem; font-weight: 600; color: var(--muted); }
 .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .5s; }
 .chart { width: 100%; height: 100%; min-height: 120px; }
 .chart .axis { stroke: var(--line); }

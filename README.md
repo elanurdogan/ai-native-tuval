@@ -129,7 +129,7 @@ Her vaka için: (1) beklenen tanım şemadan geçer, (2) yorumlayıcının çık
 | Uçtan uca: Z1–Z9 akışları + 2 snapshot testi | `npm run test:e2e` | **10/10 geçti** |
 | **Canlı LLM golden** (`gemini-3.5-flash-lite`, her vaka 2 kez) | `npm run test:live` | **12/12 geçti**, `type` 12/12 doğru, **12/12 deterministik** (iki çalıştırmanın çıktısı birebir aynı) |
 
-Canlı testin ayrıntılı çıktısı (her vakanın model yanıtı, süre ve token sayısı) [`docs/canli-test/golden-live.json`](docs/canli-test/golden-live.json) dosyasında. Test tarihi 24.12.2026; ortalama yanıt süresi **2,7 sn**.
+Canlı testin ayrıntılı çıktısı (her vakanın model yanıtı, süre ve token sayısı) [`docs/canli-test/golden-live.json`](docs/canli-test/golden-live.json) dosyasında. Test tarihi 24.12.2026; ortalama yanıt süresi **3,7 sn**.
 
 #### Testlerin yakaladığı sorunlar ve yapılan düzeltmeler
 
@@ -142,9 +142,10 @@ Testler yalnızca "geçti" demek için değil, gerçek hataları bulmak için ya
 3. **Boş güncelleme:** *"geri sayıma ilerleme çubuğu ekle"* isteğinde model `update` döndürüyor ama kutuyu değiştirmiyordu (`progress:false`). Hiçbir şeyi değiştirmeyen güncelleme artık geçersiz sayılıyor ve düzeltme turunu tetikliyor.
 4. **Sayı döngüsü:** Aynı istekte model bir kez `"w":3000000…` diye 4973 tokenlık bir döngüye girdi. `maxOutputTokens` sınırı ve sabit alan sırası (boyut alanları en sonda) eklenince sorun kayboldu.
 5. **503 yoğunluk hataları:** Sağlayıcı yoğunken 503 dönüyor. Bu durumda uygulama 1,5 sn bekleyip **bir kez otomatik** tekrar deniyor.
-6. **Çıkış/giriş hatası:** Demo betiği, aynı sayfada çıkış yapıp tekrar giriş yapınca tuvalin bozulduğunu yakaladı. Hata düzeltildi ve bunun için ayrı bir regresyon testi eklendi.
+6. **Liste maddesi bozulması (zayıf test kontrolünün yakalayamadığı hata):** Demo videosunda yapılacaklar listesinin ilk maddesi "rapor yaz spor git annemi ara" olarak çıktı. Golden test bunu kaçırmıştı, çünkü yalnızca madde **sayısına** bakıyordu. Test sıkılaştırıldı: artık madde metinleri, bağlantı URL'leri ve grafik değerleri de birebir karşılaştırılıyor. Nedeni, şemada liste öğelerinin alan sırasının sabit olmamasıydı; `propertyOrdering` eklenince düzeldi.
+7. **Çıkış/giriş hatası:** Demo betiği, aynı sayfada çıkış yapıp tekrar giriş yapınca tuvalin bozulduğunu yakaladı. Hata düzeltildi ve bunun için ayrı bir regresyon testi eklendi.
 
-Sonuç: canlı golden **6/12 → 12/12**.
+Sonuç: canlı golden **6/12 → 12/12** (madde metinleri, URL'ler ve grafik değerleri dahil birebir içerik kontrolüyle).
 
 ### Snapshot testi
 
@@ -157,7 +158,7 @@ Sonuç: canlı golden **6/12 → 12/12**.
 | | Token | Fiyat (standart katman, 1M token başına) | Sorgu başına |
 |---|---|---|---|
 | Girdi (sistem istemi + örnekler + tuvaldeki kutular + istek) | ~1.485 | $0.30 | $0.00045 |
-| Çıktı (JSON kutu tanımı) | ~106 | $2.50 | $0.00027 |
+| Çıktı (JSON kutu tanımı) | ~108 | $2.50 | $0.00027 |
 | **Toplam** | | | **≈ $0.0007** (1 dolara yaklaşık 1.400 istek) |
 
 - Gemini **ücretsiz katmanında maliyet $0**'dır. Ödevde bu katman kullanıldı.

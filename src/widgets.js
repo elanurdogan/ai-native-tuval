@@ -42,21 +42,25 @@ export function countdownParts(targetIso, now = Date.now()) {
 }
 
 function renderCountdown(def, body, { now }) {
-  const big = h('div', { class: 'cd-big' });
-  const sub = h('div', { class: 'cd-sub', text: new Date(def.target).toLocaleString('tr-TR', { dateStyle: 'long', timeStyle: 'short' }) });
+  // Sıkı yerleşim: 2 satırlık küçük kutuya ilerleme çubuğuyla birlikte sığar.
+  const days = h('span', { class: 'cd-days' });
+  const hms = h('span', { class: 'cd-hms' });
+  const big = h('div', { class: 'cd-big' }, days, hms);
+  const dateText = new Date(def.target).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+  const sub = h('div', { class: 'cd-sub', text: dateText });
   const bar = def.progress ? h('div', { class: 'progress' }, h('div', { class: 'progress-fill' })) : null;
-  const pct = def.progress ? h('div', { class: 'cd-sub' }) : null;
-  body.append(...[big, sub, bar, pct].filter(Boolean));
+  body.append(...[big, bar, sub].filter(Boolean));
   const tick = () => {
     const t = now ? now() : Date.now();
     const p = countdownParts(def.target, t);
-    big.textContent = p.past ? 'Süre doldu 🎉' : `${p.days} gün ${p.hours} sa ${p.minutes} dk ${p.seconds} sn`;
+    if (p.past) { days.textContent = 'Süre doldu 🎉'; hms.textContent = ''; }
+    else { days.textContent = `${p.days} gün`; hms.textContent = `${p.hours} sa ${p.minutes} dk ${p.seconds} sn`; }
     if (bar) {
       const start = def.start ? Date.parse(def.start) : t;
       const total = Date.parse(def.target) - start;
       const ratio = total > 0 ? Math.min(1, Math.max(0, (t - start) / total)) : 1;
       bar.firstChild.style.width = `${(ratio * 100).toFixed(1)}%`;
-      pct.textContent = `%${(ratio * 100).toFixed(1)} tamamlandı`;
+      sub.textContent = `${dateText} · %${(ratio * 100).toFixed(1)} tamamlandı`;
     }
   };
   tick();

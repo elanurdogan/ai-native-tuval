@@ -22,6 +22,25 @@ export function checkCase(c, result) {
   if (k.timezone && w.timezone !== k.timezone) errs.push(`timezone: beklenen ${k.timezone}, gelen ${w.timezone}`);
   if (k.cityIncludes && !w.city?.includes(k.cityIncludes)) errs.push(`city: "${k.cityIncludes}" içermeli, gelen ${w.city}`);
   if (k.textIncludes && !w.text?.toLocaleLowerCase('tr-TR').includes(k.textIncludes)) errs.push(`text: "${k.textIncludes}" içermeli`);
+  // İçerik birebir: yalnızca sayı değil, madde metinleri / URL'ler / değerler de doğru olmalı.
+  const norm = (s) => String(s).toLocaleLowerCase('tr-TR').trim();
+  const normUrl = (u) => norm(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  const e = c.expected;
+  if (e.items) {
+    const got = (w.items || []).map((i) => norm(i.text));
+    const want = e.items.map((i) => norm(i.text));
+    if (JSON.stringify(got) !== JSON.stringify(want)) errs.push(`items metinleri: beklenen ${JSON.stringify(want)}, gelen ${JSON.stringify(got)}`);
+  }
+  if (e.links) {
+    const got = (w.links || []).map((l) => normUrl(l.url));
+    const want = e.links.map((l) => normUrl(l.url));
+    if (JSON.stringify(got) !== JSON.stringify(want)) errs.push(`links URL'leri: beklenen ${JSON.stringify(want)}, gelen ${JSON.stringify(got)}`);
+  }
+  if (e.data) {
+    const got = (w.data || []).map((d) => d.value);
+    const want = e.data.map((d) => d.value);
+    if (JSON.stringify(got) !== JSON.stringify(want)) errs.push(`data değerleri: beklenen ${JSON.stringify(want)}, gelen ${JSON.stringify(got)}`);
+  }
   return errs;
 }
 
