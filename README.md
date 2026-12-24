@@ -1,0 +1,171 @@
+# 🧩 AI-Native Tuval
+
+**Boş bir tuvalle başla. Ne istediğini yaz ya da söyle. Sayfa seninle birlikte şekillensin.**
+
+YZM301 · Bonus Ödev, Kısım 2: AI-native tuval web sayfası.
+
+| | |
+|---|---|
+| 🌐 **Canlı link** | https://elanurdogan.github.io/ai-native-tuval/ |
+| 🎬 **Demo videosu** | _DEMO_VIDEO_LINK_ |
+| 🧪 **Testler** | 48 birim/golden testi + 9 Playwright uçtan uca testi (aşağıda) |
+
+![Dolu tuval](docs/screenshots/03-dolu-tuval.png)
+
+## Nasıl çalışır?
+
+1. **Giriş yap.** Kullanıcı adı ve şifreyle yerel oturum açılır. Her kullanıcı yalnızca kendi tuvalini görür.
+2. **Boş tuval.** İlk girişte sayfada hiç kutu yoktur.
+3. **Niyetini yaz ya da 🎤 ile söyle.** Örnekler: *"15 Ocak'taki final sınavıma geri sayım koy"*, *"Tokyo saatini göster"*, *"Alışveriş listesi: süt, ekmek"*.
+4. **Model bir kutu önerir ve önizlemesini gösterir: "Saklayayım mı?"** Evet dersen kutu tuvale sabitlenir (📌). Hayır dersen kaybolur.
+5. Kutuları **başlığından tutup sürükleyerek taşı**, kenarlarından **büyüt ya da küçült**.
+6. **İyileştir:** *"geri sayıma ilerleme çubuğu ekle"*, *"hava durumu kutusunu büyüt"*. Model hangi kutuyu kastettiğini kendisi bulur ve değişikliği **önce/sonra** önizlemesiyle gösterir. Kutudaki ✨ düğmesi isteği o kutuya yönlendirir.
+7. **Sil:** *"hava durumu kutusunu sil"* yazabilir ya da kutudaki 🗑️ düğmesine iki kez tıklayabilirsin.
+8. **Kalıcılık:** Sayfayı yenilediğinde ya da çıkıp tekrar giriş yaptığında kutular aynı yerde ve aynı boyutta durur.
+
+### Kutu kataloğu
+
+| `type` | Ne yapar? | Alanlar |
+|---|---|---|
+| `note` | Not | `text` |
+| `todo` | Yapılacaklar listesi (işaretlemeler de kalıcıdır) | `items[{text, done}]` |
+| `countdown` | Canlı geri sayım, isteğe bağlı ilerleme çubuğu | `target`, `start`, `progress` |
+| `link` | Bağlantı listesi (yalnızca http/https) | `links[{label, url}]` |
+| `clock` | Saat dilimine göre canlı saat | `timezone` (IANA) |
+| `weather` | Anlık hava durumu ([Open-Meteo](https://open-meteo.com), anahtarsız) | `city` |
+| `chart` | Çubuk ya da çizgi grafik (SVG) | `chartType`, `data[{label, value}]` |
+
+## Mimari
+
+```mermaid
+flowchart LR
+  U[Kullanıcı<br/>yazı / 🎤 ses] --> C[Komut çubuğu]
+  C -->|niyet + tuvaldeki kutular| L{Yorumlayıcı}
+  L -->|temperature 0<br/>responseSchema| G[(Gemini / OpenRouter<br/>kullanıcının kendi anahtarı)]
+  L -->|anahtarsız| R[Yerel mod<br/>kural tabanlı]
+  G --> V[Şema doğrulayıcı<br/>validateEnvelope]
+  R --> V
+  V -->|geçersiz| E[Anlaşılır hata mesajı - Z9]
+  V -->|create / update / delete| P[Önizleme<br/>Saklayayım mı?]
+  P -->|Evet| B[Hazır bileşenler<br/>widgets.js]
+  P -->|Hayır| X[Atılır]
+  B --> T[gridstack.js tuval<br/>taşı / boyutlandır]
+  T --> S[(localStorage<br/>kullanıcı başına)]
+```
+
+**"Decision, not generate":** LLM HTML ya da JavaScript **üretmez**. Yalnızca katalogdan bir kutu türü **seçer** ve alanlarını JSON olarak doldurur. Bu JSON önce Gemini'nin `responseSchema` kısıtıyla, sonra kendi doğrulayıcımız `src/schema.js` ile kontrol edilir. Ardından **benim yazdığım bileşenler** onu çizer. LLM çıktısı DOM'a hiçbir zaman `innerHTML` olarak girmez; metinler `textContent` ile yazılır ve `javascript:` gibi bağlantılar reddedilir. Bu, XSS'e karşı koruma sağlar.
+
+Model her istekte tuvaldeki kutuları (id, tür, başlık, alanlar) da görür. Bu yüzden *"geri sayıma ilerleme çubuğu ekle"* dediğinde hangi kutuyu güncelleyeceğine (`action: "update", targetId`) kendisi karar verir.
+
+| Dosya | Görev |
+|---|---|
+| `src/schema.js` | Katalog, `validateWidget`, `validateEnvelope` ve Gemini `responseSchema` |
+| `src/llm.js` | Sistem istemi, Gemini/OpenRouter çağrısı, zaman aşımı, hata sınıflandırma |
+| `src/localParser.js` | Anahtarsız "Yerel mod" (kural tabanlı yedek ve testlerde taban çizgisi) |
+| `src/widgets.js` | Hazır bileşenler (DOM ve SVG) |
+| `src/storage.js` | Yerel oturum (tuz + SHA-256) ve kullanıcı başına kalıcılık |
+| `src/main.js` | Tuval (gridstack.js), önizleme ve onay akışı, ayarlar, sesli giriş |
+
+### API anahtarı güvenliği
+
+GitHub Pages statik bir sitedir, bu yüzden repoda **hiçbir anahtar yoktur**. Her kullanıcı kendi anahtarını ⚙️ **Ayarlar**'dan girer. Anahtar yalnızca o tarayıcının `localStorage`'ında, kullanıcı adına bağlı olarak saklanır ve doğrudan sağlayıcıya (Google ya da OpenRouter) gönderilir. "Anahtarı sil" düğmesi anahtarı kaldırır. `.env` dosyası `.gitignore`'dadır; yalnızca yerel canlı test için kullanılır.
+
+Anahtarın yoksa **Yerel mod**'u seçebilirsin. Bu mod kural tabanlıdır, ücretsizdir ve LLM kadar esnek değildir. LLM bir hata verdiğinde hata bildirimindeki **"Yerel modla dene"** düğmesiyle de bu moda geçilebilir.
+
+### Zorunlu özellikler: nerede karşılanıyor?
+
+| # | Özellik | Karşılayan kısım | Test |
+|---|---|---|---|
+| Z1 | Giriş | `storage.js` (kullanıcı adı + şifre, tuzlu SHA-256), kullanıcı başına ayrı tuval | `Z1+Z2` e2e |
+| Z2 | Boş tuval | İlk girişte 0 kutu (yalnızca ipucu metni gösterilir, ipucu bir kutu değildir) | `Z1+Z2`, `snapshot: boş tuval` |
+| Z3 | Niyetten kutu | Yazılı istek ya da 🎤 Web Speech API (tr-TR) → LLM → kutu | `Z3+Z4` |
+| Z4 | "Saklayayım mı?" | Önizleme penceresi: Evet → kaydet, Hayır → kaybolur | `Z3+Z4` |
+| Z5 | Pin, taşı, boyutlandır | gridstack.js: başlıktan sürükle, köşelerden boyutlandır | `Z5+Z7` |
+| Z6 | Düzenle, sil | `update` (önce/sonra önizlemesi) ve `delete` (komutla ya da 🗑️ ile) | `Z6` |
+| Z7 | Kalıcılık | Konum, boyut ve içerik `localStorage`'da; yenileme ve tekrar girişte aynı kalır | `Z5+Z7` |
+| Z8 | Canlı yayın | GitHub Pages (GitHub Actions: test → build → deploy) | canlı link |
+| Z9 | Güvenli hata yönetimi | HTTP 4xx/5xx, 429, ağ hatası, 20 sn zaman aşımı, bozuk JSON, şema dışı kutu ve hatalı kutu çizimi kullanıcıya anlaşılır mesajla gösterilir; sayfa çökmez | `Z9` ×2, `llm.test.js` |
+
+## Testler
+
+```bash
+npm test            # birim + golden (Yerel mod) testleri, anahtar gerekmez
+npm run test:e2e    # Playwright: Z1–Z9 akışları + ekran görüntüsü (snapshot) testleri
+npm run test:live   # canlı LLM golden testi (.env içinde GEMINI_API_KEY gerekir)
+```
+
+### Determinizm
+
+- LLM çağrısında `temperature: 0`, sabit model (`gemini-2.5-flash`), sabit sistem istemi ve sabit `responseSchema` kullanılır.
+- Testlerde "şimdi" sabittir (`2026-12-24T12:00+03:00`). Böylece "15 Ocak" gibi göreli tarihler hep aynı sonuca çıkar.
+- Uçtan uca testlerde Gemini ve Open-Meteo, Playwright `page.route` ile sahte yanıtlarla taklit edilir. Saat `page.clock` ile sabitlenir.
+
+### Golden set: `tests/golden.json`
+
+**10 niyet** ve her biri için beklenen kutu tanımı bulunur. Ayrıca bağlam gerektiren 2 vaka vardır: güncelleme ve silme.
+
+| id | Niyet | Beklenen `type` |
+|---|---|---|
+| g01 | 15 Ocak saat 09:00'daki final sınavıma geri sayım koy | countdown |
+| g02 | Bugünkü yapılacaklarım: rapor yaz, spora git, annemi ara | todo |
+| g03 | İstanbul hava durumu | weather |
+| g04 | Tokyo saatini göster | clock |
+| g05 | Not al: Cuma günü proje toplantısı var | note |
+| g06 | GitHub ve YouTube bağlantılarımı ekle: https://github.com, https://youtube.com | link |
+| g07 | Haftalık çalışma saatlerim için grafik: Pzt 2, Sal 3, Çar 1, Per 4, Cum 2 | chart |
+| g08 | Yılbaşına kaç gün kaldı | countdown |
+| g09 | Alışveriş listesi: süt, ekmek, yumurta | todo |
+| g10 | Ankara'da hava nasıl | weather |
+| c01 | (tuvalde geri sayım varken) geri sayıma ilerleme çubuğu ekle | update |
+| c02 | (tuvalde not + hava varken) hava durumu kutusunu sil | delete |
+
+Her vaka için: (1) beklenen tanım şemadan geçer, (2) yorumlayıcının çıktısı şemadan geçer ve `type` alanı beklenenle aynıdır, (3) önemli alanlar da kontrol edilir (tarih, madde sayısı, saat dilimi vb.).
+
+### Sonuçlar
+
+_TEST_RESULTS_
+
+### Snapshot testi
+
+`e2e/tuval.spec.js` dosyasındaki iki test, sabit bir tuval durumunun ekran görüntüsünü Playwright `toHaveScreenshot` ile referans görüntüyle karşılaştırır: **boş tuval** ve **7 kutulu dolu tuval** (saat ve hava durumu sabitlenmiş hâlde). Referans görüntüler `e2e/tuval.spec.js-snapshots/` klasöründedir.
+
+## Sorgu başına maliyet
+
+_COST_
+
+## Ekran görüntüleri
+
+| Giriş | Boş tuval |
+|---|---|
+| ![Giriş](docs/screenshots/00-giris.png) | ![Boş tuval](docs/screenshots/01-bos-tuval.png) |
+| **Önizleme: "Saklayayım mı?"** | **Dolu tuval (7 kutu)** |
+| ![Önizleme](docs/screenshots/02-onizleme-saklayayim-mi.png) | ![Dolu tuval](docs/screenshots/03-dolu-tuval.png) |
+
+## Kurulum
+
+```bash
+git clone https://github.com/elanurdogan/ai-native-tuval.git
+cd ai-native-tuval
+npm install
+npm run dev          # http://localhost:5173/ai-native-tuval/
+npx playwright install chromium   # e2e testleri için
+```
+
+Gemini anahtarını https://aistudio.google.com/apikey adresinden ücretsiz alabilirsin. Uygulamada ⚙️ Ayarlar → API anahtarı alanına gir.
+
+## Kullanılan teknolojiler
+
+- **Vite** ve düz JavaScript (ES modülleri; framework yok)
+- **gridstack.js**: sürükle-bırak ve boyutlandırılabilir ızgara tuval
+- **Google Gemini API** (`gemini-2.5-flash`, yapılandırılmış JSON çıktısı) ya da **OpenRouter**
+- **Open-Meteo**: anahtarsız hava durumu
+- **Web Speech API**: Türkçe sesli giriş
+- **Vitest**: birim, golden ve canlı LLM testleri. **Playwright**: uçtan uca ve snapshot testleri
+- **GitHub Actions + GitHub Pages**: her push'ta test → build → yayın
+
+## Sınırlamalar (dürüst notlar)
+
+- Giriş, sunucusuz bir **yerel oturumdur**. Aynı tarayıcıyı paylaşan kullanıcıları birbirinden ayırır, ama farklı cihazlar arasında senkronizasyon yoktur. Gerçek bir kimlik sunucusu da değildir.
+- Yerel mod kural tabanlıdır; serbest ifadelerde LLM kadar başarılı değildir.
+- Sesli giriş Chrome ve Edge'de çalışır, Firefox'ta çalışmaz (düğme devre dışı kalır).
+- Ekran görüntüsü referansları Windows/Chromium'da üretildi. Bu yüzden CI'da yalnızca birim ve golden testleri koşar; e2e testleri yerelde çalıştırılır.
