@@ -62,6 +62,7 @@ function initGrid() {
   for (const c of state.cleanups.values()) c();
   state.cleanups.clear();
   $('#grid').replaceChildren();
+  $('#grid').className = 'grid-stack';
   state.grid = GridStack.init({
     column: 12, cellHeight: 90, margin: 8, float: true, animate: true,
     resizable: { handles: 'se,e,s,w' },
@@ -323,9 +324,13 @@ function bind() {
   });
   $('#btn-logout').addEventListener('click', () => {
     store.logout();
-    if (state.grid) { state.grid.destroy(true); state.grid = null; }
+    // destroy(false): #grid elemanı DOM'da kalmalı (yeniden girişte tekrar kullanılır)
+    if (state.grid) { state.grid.destroy(false); state.grid = null; }
     for (const c of state.cleanups.values()) c();
     state.cleanups.clear();
+    $('#grid').replaceChildren();
+    $('#grid').className = 'grid-stack';
+    state.canvas = { widgets: [] };
     state.user = null;
     showLogin();
   });

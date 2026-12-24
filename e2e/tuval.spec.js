@@ -40,6 +40,34 @@ test('Z1+Z2: giriş, boş tuval ve kullanıcıya özel tuval', async ({ page }) 
   await expect(page.locator('#login-error')).toContainText('Şifre yanlış');
 });
 
+test('Z1: sayfayı yenilemeden çıkış → giriş sonrası tuval çalışır (regresyon)', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+  await login(page, 'ela');
+  await page.getByTestId('btn-settings').click();
+  await page.locator('input[name=mode][value=local]').check();
+  await page.getByTestId('set-save').click();
+  await ask(page, 'Not al: birinci oturum');
+  await page.getByTestId('preview-yes').click();
+  // aynı sayfada (goto/reload olmadan) çıkış ve tekrar giriş
+  await page.getByTestId('btn-logout').click();
+  await page.getByTestId('login-user').fill('ela');
+  await page.getByTestId('login-pass').fill('test1234');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('box')).toHaveCount(1);
+  await ask(page, 'Tokyo saatini göster');
+  await page.getByTestId('preview-yes').click();
+  await expect(page.getByTestId('preview')).toBeHidden();
+  await expect(page.getByTestId('box')).toHaveCount(2);
+  // başka kullanıcıya geçişte önceki kutular görünmez
+  await page.getByTestId('btn-logout').click();
+  await page.getByTestId('login-user').fill('baska');
+  await page.getByTestId('login-pass').fill('sifre99');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('box')).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
 test('Z3+Z4: niyetten kutu, önizleme, Hayır ve Evet', async ({ page }) => {
   const calls = await mockGemini(page, goldenResponder);
   await login(page);
