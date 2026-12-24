@@ -129,7 +129,7 @@ Her vaka için: (1) beklenen tanım şemadan geçer, (2) yorumlayıcının çık
 | Uçtan uca: Z1–Z9 akışları + 2 snapshot testi | `npm run test:e2e` | **10/10 geçti** |
 | **Canlı LLM golden** (`gemini-3.5-flash-lite`, her vaka 2 kez) | `npm run test:live` | **12/12 geçti**, `type` 12/12 doğru, **12/12 deterministik** (iki çalıştırmanın çıktısı birebir aynı) |
 
-Canlı testin ayrıntılı çıktısı (her vakanın model yanıtı, süre ve token sayısı) [`docs/test-results/golden-live.json`](docs/test-results/golden-live.json) dosyasında. Test tarihi 24.12.2026; ortalama yanıt süresi **2,7 sn**.
+Canlı testin ayrıntılı çıktısı (her vakanın model yanıtı, süre ve token sayısı) [`docs/canli-test/golden-live.json`](docs/canli-test/golden-live.json) dosyasında. Test tarihi 24.12.2026; ortalama yanıt süresi **2,7 sn**.
 
 #### Testlerin yakaladığı sorunlar ve yapılan düzeltmeler
 
