@@ -171,8 +171,8 @@ export const RESPONSE_SCHEMA = {
       properties: {
         type: { type: 'STRING', enum: WIDGET_TYPES },
         title: { type: 'STRING' },
-        w: { type: 'INTEGER' },
-        h: { type: 'INTEGER' },
+        w: { type: 'INTEGER', minimum: 1, maximum: 12 },
+        h: { type: 'INTEGER', minimum: 1, maximum: 8 },
         text: { type: 'STRING' },
         items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, done: { type: 'BOOLEAN' } } } },
         target: { type: 'STRING' },
@@ -185,7 +185,10 @@ export const RESPONSE_SCHEMA = {
         data: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: { type: 'STRING' }, value: { type: 'NUMBER' } } } },
       },
       required: ['type', 'title'],
+      // türe özgü alanlar önce, boyut en sonda (sıcaklık 0'da "w" alanında görülen sayı döngüsünü önler)
+      propertyOrdering: ['type', 'title', 'text', 'items', 'target', 'start', 'progress', 'links', 'timezone', 'city', 'chartType', 'data', 'w', 'h'],
     },
   },
   required: ['action'],
+  propertyOrdering: ['action', 'targetId', 'widget', 'message'],
 };

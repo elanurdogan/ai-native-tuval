@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { interpret, parseModelText, LlmError, buildSystemPrompt } from '../src/llm.js';
 
-const settings = { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' };
+const settings = { provider: 'gemini', apiKey: 'test-key', model: 'gemini-3.5-flash-lite' };
 const geminiReply = (text, status = 200) => async () => new Response(
   status === 200 ? JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 60 } }) : text,
   { status },
@@ -44,6 +44,56 @@ describe('interpret (sahte fetch ile)', () => {
   it('şemaya uymayan kutu → LlmError', async () => {
     const bad = JSON.stringify({ action: 'create', widget: { type: 'script', title: 'x' } });
     await expect(interpret('x', [], settings, { fetchImpl: geminiReply(bad) })).rejects.toThrow(/şemaya uymayan/);
+  });
+
+  it('ilk yanıt şemaya uymazsa hatayı modele bildirip bir kez düzeltme ister', async () => {
+    const replies = [
+      JSON.stringify({ action: 'create', widget: { type: 'todo', title: 'Liste' } }), // items eksik
+      JSON.stringify({ action: 'create', widget: { type: 'todo', title: 'Liste', items: [{ text: 'süt', done: false }] } }),
+    ];
+    const prompts = [];
+    const fetchImpl = async (_u, opts) => {
+      prompts.push(JSON.parse(opts.body).contents[0].parts[0].text);
+      return geminiReply(replies.shift())();
+    };
+    const r = await interpret('alışveriş listesi: süt', [], settings, { fetchImpl });
+    expect(r.repaired).toBe(true);
+    expect(r.widget.items).toHaveLength(1);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toContain('Doğrulama hatası');
+    expect(prompts[1]).toContain('items');
+    expect(r.usage).toEqual({ input: 1800, output: 120 });
+  });
+
+  it('hiçbir şeyi değiştirmeyen güncelleme geçersiz sayılır ve düzeltme istenir', async () => {
+    const def = { type: 'countdown', title: 'Final', target: '2027-01-15T09:00', progress: false, w: 3, h: 2 };
+    const replies = [
+      JSON.stringify({ action: 'update', targetId: 'w1', widget: def }),
+      JSON.stringify({ action: 'update', targetId: 'w1', widget: { ...def, progress: true, start: '2026-12-24T00:00' } }),
+    ];
+    const prompts = [];
+    const fetchImpl = async (_u, opts) => { prompts.push(JSON.parse(opts.body).contents[0].parts[0].text); return geminiReply(replies.shift())(); };
+    const r = await interpret('ilerleme çubuğu ekle', [{ id: 'w1', def }], settings, { fetchImpl });
+    expect(r.widget.progress).toBe(true);
+    expect(prompts[1]).toContain('hiçbir şeyi değiştirmedi');
+  });
+
+  it('503 yoğunluk hatasında bir kez otomatik tekrar dener', async () => {
+    let n = 0;
+    const fetchImpl = async () => (++n === 1
+      ? new Response('{"error":{"message":"high demand"}}', { status: 503 })
+      : geminiReply('{"action":"none","message":"tamam"}')());
+    const r = await interpret('x', [], settings, { fetchImpl, retryDelayMs: 1 });
+    expect(n).toBe(2);
+    expect(r.action).toBe('none');
+  });
+
+  it('istek seed ve şema içerir (determinizm)', async () => {
+    let sent;
+    const fetchImpl = async (_u, opts) => { sent = JSON.parse(opts.body); return geminiReply('{"action":"none","message":"x"}')(); };
+    await interpret('x', [], settings, { fetchImpl });
+    expect(sent.generationConfig.seed).toBe(42);
+    expect(sent.generationConfig.responseSchema.properties.widget.properties.type.enum).toContain('countdown');
   });
 
   it('zaman aşımı → LlmError', async () => {

@@ -190,8 +190,11 @@ test('Z9: API hatası, bozuk çıktı, şema dışı kutu ve zaman aşımı sayf
   const queue = [
     { __status: 500, body: 'boom' },
     { __status: 429, body: 'quota' },
-    'bu bir JSON değil',
+    // geçersiz yanıtlar ikişer kez: uygulama bir kez "düzelt" isteği gönderir, ikinci de geçersizse hata gösterir
+    'bu bir JSON değil', 'yine JSON değil',
     { action: 'create', widget: { type: 'iframe', title: '<script>alert(1)</script>' } },
+    { action: 'create', widget: { type: 'iframe', title: '<script>alert(1)</script>' } },
+    { action: 'create', widget: { type: 'link', title: 'x', links: [{ label: 'kötü', url: 'javascript:alert(1)' }] } },
     { action: 'create', widget: { type: 'link', title: 'x', links: [{ label: 'kötü', url: 'javascript:alert(1)' }] } },
   ];
   await mockGemini(page, () => queue.shift() ?? goldenResponder('x'));
@@ -212,7 +215,7 @@ test('Z9: API hatası, bozuk çıktı, şema dışı kutu ve zaman aşımı sayf
   await expect(page.getByTestId('box')).toHaveCount(0);
 
   // hata sonrası "Yerel modla dene" ile kurtarma
-  queue.push({ __status: 503, body: 'down' });
+  queue.push({ __status: 502, body: 'down' });
   await page.getByTestId('cmd-input').fill('İstanbul hava durumu');
   await page.getByTestId('cmd-send').click();
   await page.getByTestId('toast-error').last().getByRole('button', { name: 'Yerel modla dene' }).click();

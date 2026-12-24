@@ -7,8 +7,8 @@ YZM301 · Bonus Ödev, Kısım 2: AI-native tuval web sayfası.
 | | |
 |---|---|
 | 🌐 **Canlı link** | https://elanurdogan.github.io/ai-native-tuval/ |
-| 🎬 **Demo videosu** | _DEMO_VIDEO_LINK_ |
-| 🧪 **Testler** | 48 birim/golden testi + 9 Playwright uçtan uca testi (aşağıda) |
+| 🎬 **Demo videosu** | _(YouTube linki yüklendikten sonra eklenecek)_ |
+| 🧪 **Testler** | 52 birim/golden testi + 10 Playwright uçtan uca testi + canlı LLM golden testi **12/12** (aşağıda) |
 
 ![Dolu tuval](docs/screenshots/03-dolu-tuval.png)
 
@@ -96,7 +96,7 @@ npm run test:live   # canlı LLM golden testi (.env içinde GEMINI_API_KEY gerek
 
 ### Determinizm
 
-- LLM çağrısında `temperature: 0`, sabit model (`gemini-2.5-flash`), sabit sistem istemi ve sabit `responseSchema` kullanılır.
+- LLM çağrısında `temperature: 0`, `seed: 42`, sabit model (`gemini-3.5-flash-lite`), sabit sistem istemi, sabit `responseSchema` (alan sırası `propertyOrdering` ile sabit) ve `maxOutputTokens: 1024` kullanılır.
 - Testlerde "şimdi" sabittir (`2026-12-24T12:00+03:00`). Böylece "15 Ocak" gibi göreli tarihler hep aynı sonuca çıkar.
 - Uçtan uca testlerde Gemini ve Open-Meteo, Playwright `page.route` ile sahte yanıtlarla taklit edilir. Saat `page.clock` ile sabitlenir.
 
@@ -123,7 +123,28 @@ Her vaka için: (1) beklenen tanım şemadan geçer, (2) yorumlayıcının çık
 
 ### Sonuçlar
 
-_TEST_RESULTS_
+| Test grubu | Komut | Sonuç |
+|---|---|---|
+| Şema doğrulama, LLM hata yönetimi (sahte fetch), golden (Yerel mod) | `npm test` | **52/52 geçti** |
+| Uçtan uca: Z1–Z9 akışları + 2 snapshot testi | `npm run test:e2e` | **10/10 geçti** |
+| **Canlı LLM golden** (`gemini-3.5-flash-lite`, her vaka 2 kez) | `npm run test:live` | **12/12 geçti**, `type` 12/12 doğru, **12/12 deterministik** (iki çalıştırmanın çıktısı birebir aynı) |
+
+Canlı testin ayrıntılı çıktısı (her vakanın model yanıtı, süre ve token sayısı) [`docs/test-results/golden-live.json`](docs/test-results/golden-live.json) dosyasında. Test tarihi 24.12.2026; ortalama yanıt süresi **2,7 sn**.
+
+#### Testlerin yakaladığı sorunlar ve yapılan düzeltmeler
+
+Testler yalnızca "geçti" demek için değil, gerçek hataları bulmak için yazıldı. Bulunan sorunlar:
+
+1. **`gemini-2.5-flash` yeni kullanıcılara kapatılmış.** İlk canlı çalıştırmada 12/12 vaka 404 döndü. Varsayılan model `gemini-3.5-flash-lite` yapıldı. 404 hata mesajı artık sağlayıcının kendi açıklamasını da gösteriyor.
+2. **Model zorunlu alanları boş bırakıyordu.** Yeni modelle ilk çalıştırmada yalnızca **6/12** vaka geçti: `todo` kutusunda `items`, `link` kutusunda `links`, `chart` kutusunda `data` yoktu. Şema doğrulayıcı bunları doğru şekilde reddetti (Z9 çalıştı), ama kullanıcı açısından bu bir başarısızlıktı. Yapılan düzeltmeler:
+   - Sistem istemine her kutu türü için **örnek** eklendi. Örnekler, ezber olmasın diye golden setteki isteklerden bilerek farklı seçildi.
+   - **Kendini onarma:** Yanıt şemaya uymazsa, doğrulama hatası modele geri gönderilir ve **bir kez** düzeltme istenir. İkinci yanıt da geçersizse kullanıcıya anlaşılır bir hata gösterilir.
+3. **Boş güncelleme:** *"geri sayıma ilerleme çubuğu ekle"* isteğinde model `update` döndürüyor ama kutuyu değiştirmiyordu (`progress:false`). Hiçbir şeyi değiştirmeyen güncelleme artık geçersiz sayılıyor ve düzeltme turunu tetikliyor.
+4. **Sayı döngüsü:** Aynı istekte model bir kez `"w":3000000…` diye 4973 tokenlık bir döngüye girdi. `maxOutputTokens` sınırı ve sabit alan sırası (boyut alanları en sonda) eklenince sorun kayboldu.
+5. **503 yoğunluk hataları:** Sağlayıcı yoğunken 503 dönüyor. Bu durumda uygulama 1,5 sn bekleyip **bir kez otomatik** tekrar deniyor.
+6. **Çıkış/giriş hatası:** Demo betiği, aynı sayfada çıkış yapıp tekrar giriş yapınca tuvalin bozulduğunu yakaladı. Hata düzeltildi ve bunun için ayrı bir regresyon testi eklendi.
+
+Sonuç: canlı golden **6/12 → 12/12**.
 
 ### Snapshot testi
 
@@ -131,7 +152,18 @@ _TEST_RESULTS_
 
 ## Sorgu başına maliyet
 
-_COST_
+Ölçüm, canlı golden testinin 24 çağrısının ortalamasıdır (`gemini-3.5-flash-lite`):
+
+| | Token | Fiyat (standart katman, 1M token başına) | Sorgu başına |
+|---|---|---|---|
+| Girdi (sistem istemi + örnekler + tuvaldeki kutular + istek) | ~1.485 | $0.30 | $0.00045 |
+| Çıktı (JSON kutu tanımı) | ~106 | $2.50 | $0.00027 |
+| **Toplam** | | | **≈ $0.0007** (1 dolara yaklaşık 1.400 istek) |
+
+- Gemini **ücretsiz katmanında maliyet $0**'dır. Ödevde bu katman kullanıldı.
+- Kendini onarma turu gerekirse o istek yaklaşık iki kat maliyetlidir. Canlı testte bu tur hiç gerekmedi.
+- Uygulama her istekten sonra komut çubuğunun altında modeli, süreyi, token sayısını ve tahmini maliyeti gösterir.
+- Fiyat kaynağı: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
 ## Ekran görüntüleri
 
@@ -157,7 +189,7 @@ Gemini anahtarını https://aistudio.google.com/apikey adresinden ücretsiz alab
 
 - **Vite** ve düz JavaScript (ES modülleri; framework yok)
 - **gridstack.js**: sürükle-bırak ve boyutlandırılabilir ızgara tuval
-- **Google Gemini API** (`gemini-2.5-flash`, yapılandırılmış JSON çıktısı) ya da **OpenRouter**
+- **Google Gemini API** (`gemini-3.5-flash-lite`, yapılandırılmış JSON çıktısı) ya da **OpenRouter**
 - **Open-Meteo**: anahtarsız hava durumu
 - **Web Speech API**: Türkçe sesli giriş
 - **Vitest**: birim, golden ve canlı LLM testleri. **Playwright**: uçtan uca ve snapshot testleri

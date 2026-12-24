@@ -8,7 +8,7 @@ import { interpret } from '../src/llm.js';
 import { golden, NOW, checkCase, checkContextual } from './goldenCheck.js';
 
 const key = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const settings = { provider: 'gemini', apiKey: key, model };
 const GAP_MS = Number(process.env.LIVE_GAP_MS ?? 4500); // ücretsiz katman dakika başı istek sınırı için
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +18,7 @@ async function ask(intent, canvas = []) {
     try {
       return await interpret(intent, canvas, settings, { now: NOW, timeoutMs: 60000 });
     } catch (e) {
-      if (/429|Kota/.test(e.message) && attempt < 2) { await sleep(30000); continue; }
+      if (/429|Kota|503|yoğun/.test(e.message) && attempt < 2) { await sleep(20000); continue; }
       return { action: 'error', message: e.message };
     } finally {
       await sleep(GAP_MS);

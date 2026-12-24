@@ -8,7 +8,7 @@ import { validateWidget } from './schema.js';
 import { renderWidgetBody, h } from './widgets.js';
 import * as store from './storage.js';
 
-// Gemini 2.5 Flash ücretli katman liste fiyatları (USD / 1M token) — maliyet tahmini için.
+// Gemini 3.5 Flash-Lite standart katman fiyatları (USD / 1M token, ai.google.dev/gemini-api/docs/pricing) — maliyet tahmini için.
 const PRICE = { input: 0.30, output: 2.50 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -257,6 +257,12 @@ function acceptPreview() {
   if (r.widget) {
     const v = validateWidget(r.widget);
     if (!v.ok) { toast(`Kutu geçersiz: ${v.errors.join(' ')}`, 'error'); return closePreview(); }
+    // İlerleme çubuğu istendi ama başlangıç verilmediyse: başlangıç = saklama anı
+    if (r.widget.type === 'countdown' && r.widget.progress && !r.widget.start) {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      r.widget.start = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
   }
   if (r.action === 'create') { addBox(r.widget); toast(`“${r.widget.title}” tuvale sabitlendi 📌`); }
   else if (r.action === 'update') { updateBox(r.targetId, r.widget); toast(`“${r.widget.title}” güncellendi ✨`); }
