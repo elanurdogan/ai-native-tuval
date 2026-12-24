@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Boş bir tuvalden, ne istediğini söyledikçe sana özel bir sayfaya dönüşen AI-native web sayfası." />
+  <title>AI-Native Tuval</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>" />
+</head>
+<body>
+  <!-- GİRİŞ (Z1) -->
+  <section id="login-view" class="login-view" hidden>
+    <form id="login-form" class="card login-card" autocomplete="on">
+      <h1>🧩 AI-Native Tuval</h1>
+      <p class="muted">Boş bir tuvalle başla. Ne istediğini yaz ya da söyle; sayfa seninle birlikte şekillensin.</p>
+      <label>Kullanıcı adı
+        <input id="login-user" name="username" autocomplete="username" required minlength="3" maxlength="30" data-testid="login-user" />
+      </label>
+      <label>Şifre
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" required minlength="4" data-testid="login-pass" />
+      </label>
+      <button type="submit" class="primary" data-testid="login-submit">Giriş yap / Kaydol</button>
+      <p id="login-error" class="error-inline" role="alert" hidden></p>
+      <p class="tiny muted">İlk girişte hesap bu tarayıcıda oluşturulur. Her kullanıcı yalnızca kendi tuvalini görür. Veriler yalnızca bu tarayıcının localStorage'ında tutulur.</p>
+    </form>
+  </section>
+
+  <!-- UYGULAMA -->
+  <section id="app-view" class="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">🧩 AI-Native Tuval</div>
+      <div class="top-actions">
+        <span id="mode-badge" class="badge" data-testid="mode-badge"></span>
+        <span id="who" class="muted"></span>
+        <button id="btn-settings" class="ghost" data-testid="btn-settings">⚙️ Ayarlar</button>
+        <button id="btn-logout" class="ghost" data-testid="btn-logout">Çıkış</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <div id="empty-hint" class="empty-hint" data-testid="empty-hint">
+        <div class="empty-icon">✨</div>
+        <h2>Tuvalin boş</h2>
+        <p>Aşağıya ne istediğini yaz. Örneğin:</p>
+        <div class="chips">
+          <button class="chip" data-example="15 Ocak saat 09:00'daki final sınavıma geri sayım koy">Final sınavıma geri sayım koy</button>
+          <button class="chip" data-example="Bugünkü yapılacaklarım: rapor yaz, spora git, annemi ara">Bugünkü yapılacaklarım</button>
+          <button class="chip" data-example="İstanbul hava durumu">İstanbul hava durumu</button>
+        </div>
+      </div>
+      <div id="grid" class="grid-stack" data-testid="grid"></div>
+    </main>
+
+    <footer class="command-bar">
+      <form id="cmd-form" class="cmd-form">
+        <button type="button" id="btn-mic" class="icon-btn" title="Sesle söyle" aria-label="Sesle söyle" data-testid="btn-mic">🎤</button>
+        <input id="cmd-input" placeholder="Ne istiyorsun? (örn. &quot;Tokyo saatini göster&quot;, &quot;geri sayıma ilerleme çubuğu ekle&quot;)" autocomplete="off" data-testid="cmd-input" />
+        <button type="submit" id="cmd-send" class="primary" data-testid="cmd-send">Oluştur</button>
+      </form>
+      <div id="status" class="status tiny muted" data-testid="status" aria-live="polite"></div>
+    </footer>
+  </section>
+
+  <!-- ÖNİZLEME + ONAY (Z4) -->
+  <div id="preview" class="overlay" hidden data-testid="preview">
+    <div class="card preview-card" role="dialog" aria-modal="true" aria-labelledby="preview-q">
+      <div id="preview-msg" class="muted"></div>
+      <div id="preview-stage" class="preview-stage"></div>
+      <h3 id="preview-q">Saklayayım mı?</h3>
+      <div class="row">
+        <button id="preview-yes" class="primary" data-testid="preview-yes">Evet, sakla</button>
+        <button id="preview-no" class="ghost" data-testid="preview-no">Hayır</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYARLAR -->
+  <div id="settings" class="overlay" hidden data-testid="settings">
+    <form id="settings-form" class="card settings-card">
+      <h3>Ayarlar</h3>
+      <fieldset>
+        <legend>Yorumlayıcı</legend>
+        <label class="radio"><input type="radio" name="mode" value="llm" /> LLM (kendi API anahtarınla)</label>
+        <label class="radio"><input type="radio" name="mode" value="local" /> Yerel mod (anahtarsız, kural tabanlı; daha az akıllı)</label>
+      </fieldset>
+      <label>Sağlayıcı
+        <select name="provider" data-testid="set-provider">
+          <option value="gemini">Google Gemini (ücretsiz katman)</option>
+          <option value="openrouter">OpenRouter</option>
+        </select>
+      </label>
+      <label>API anahtarı
+        <input name="apiKey" type="password" autocomplete="off" placeholder="AIza... / sk-or-..." data-testid="set-key" />
+      </label>
+      <label>Model (boş bırakılırsa varsayılan)
+        <input name="model" autocomplete="off" data-testid="set-model" />
+      </label>
+      <p class="tiny muted">🔒 Anahtar sunucuya ya da repoya gitmez; yalnızca bu tarayıcının localStorage'ında, senin kullanıcı adınla saklanır ve doğrudan sağlayıcıya gönderilir. Gemini anahtarı: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+      <div class="row">
+        <button type="submit" class="primary" data-testid="set-save">Kaydet</button>
+        <button type="button" id="settings-clear" class="ghost">Anahtarı sil</button>
+        <button type="button" id="settings-close" class="ghost">Kapat</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
