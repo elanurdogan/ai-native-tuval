@@ -1,0 +1,26 @@
+{
+  "name": "ai-native-tuval",
+  "version": "1.0.0",
+  "description": "Boş tuvalden niyetle şekillenen AI-native web sayfası (YZM301 Bonus Ödev)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:live": "vitest run tests/golden.live.test.js",
+    "test:e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "gridstack": "^14.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}
