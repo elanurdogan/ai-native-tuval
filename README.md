@@ -7,7 +7,7 @@ YZM301 · Bonus Ödev, Kısım 2: AI-native tuval web sayfası.
 | | |
 |---|---|
 | 🌐 **Canlı link** | https://elanurdogan.github.io/ai-native-tuval/ |
-| 🎬 **Demo videosu** | _(YouTube linki yüklendikten sonra eklenecek)_ |
+| 🎬 **Demo videosu** | https://youtu.be/LbEczFKOctE (1:30) |
 | 🧪 **Testler** | 52 birim/golden testi + 10 Playwright uçtan uca testi + canlı LLM golden testi **12/12** (aşağıda) |
 
 ![Dolu tuval](docs/screenshots/03-dolu-tuval.png)
