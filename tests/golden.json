@@ -1,0 +1,83 @@
+{
+  "now": "2026-12-24T12:00:00+03:00",
+  "note": "10 örnek niyet ve her biri için beklenen kutu tanımı. Testler: (1) beklenen tanım şemadan geçer, (2) yorumlayıcının çıktısı şemadan geçer ve 'type' alanı beklenenle aynıdır, (3) 'check' alanları (varsa) eşleşir.",
+  "cases": [
+    {
+      "id": "g01",
+      "intent": "15 Ocak saat 09:00'daki final sınavıma geri sayım koy",
+      "expected": { "type": "countdown", "title": "Final", "target": "2027-01-15T09:00", "w": 3, "h": 2 },
+      "check": { "target": "2027-01-15T09:00" }
+    },
+    {
+      "id": "g02",
+      "intent": "Bugünkü yapılacaklarım: rapor yaz, spora git, annemi ara",
+      "expected": { "type": "todo", "title": "Bugünkü yapılacaklar", "items": [{ "text": "rapor yaz", "done": false }, { "text": "spora git", "done": false }, { "text": "annemi ara", "done": false }], "w": 3, "h": 3 },
+      "check": { "itemsLength": 3 }
+    },
+    {
+      "id": "g03",
+      "intent": "İstanbul hava durumu",
+      "expected": { "type": "weather", "title": "İstanbul hava durumu", "city": "İstanbul", "w": 3, "h": 2 },
+      "check": { "cityIncludes": "stanbul" }
+    },
+    {
+      "id": "g04",
+      "intent": "Tokyo saatini göster",
+      "expected": { "type": "clock", "title": "Tokyo saati", "timezone": "Asia/Tokyo", "w": 2, "h": 2 },
+      "check": { "timezone": "Asia/Tokyo" }
+    },
+    {
+      "id": "g05",
+      "intent": "Not al: Cuma günü proje toplantısı var",
+      "expected": { "type": "note", "title": "Not", "text": "Cuma günü proje toplantısı var", "w": 3, "h": 2 },
+      "check": { "textIncludes": "toplantı" }
+    },
+    {
+      "id": "g06",
+      "intent": "GitHub ve YouTube bağlantılarımı ekle: https://github.com, https://youtube.com",
+      "expected": { "type": "link", "title": "Bağlantılar", "links": [{ "label": "GitHub", "url": "https://github.com" }, { "label": "YouTube", "url": "https://youtube.com" }], "w": 3, "h": 2 },
+      "check": { "linksLength": 2 }
+    },
+    {
+      "id": "g07",
+      "intent": "Haftalık çalışma saatlerim için grafik: Pzt 2, Sal 3, Çar 1, Per 4, Cum 2",
+      "expected": { "type": "chart", "title": "Haftalık çalışma saatleri", "chartType": "bar", "data": [{ "label": "Pzt", "value": 2 }, { "label": "Sal", "value": 3 }, { "label": "Çar", "value": 1 }, { "label": "Per", "value": 4 }, { "label": "Cum", "value": 2 }], "w": 4, "h": 3 },
+      "check": { "dataLength": 5 }
+    },
+    {
+      "id": "g08",
+      "intent": "Yılbaşına kaç gün kaldı",
+      "expected": { "type": "countdown", "title": "Yılbaşı", "target": "2027-01-01T00:00", "w": 3, "h": 2 },
+      "check": { "targetDate": "2027-01-01" }
+    },
+    {
+      "id": "g09",
+      "intent": "Alışveriş listesi: süt, ekmek, yumurta",
+      "expected": { "type": "todo", "title": "Alışveriş listesi", "items": [{ "text": "süt", "done": false }, { "text": "ekmek", "done": false }, { "text": "yumurta", "done": false }], "w": 3, "h": 3 },
+      "check": { "itemsLength": 3 }
+    },
+    {
+      "id": "g10",
+      "intent": "Ankara'da hava nasıl",
+      "expected": { "type": "weather", "title": "Ankara hava durumu", "city": "Ankara", "w": 3, "h": 2 },
+      "check": { "cityIncludes": "Ankara" }
+    }
+  ],
+  "contextual": [
+    {
+      "id": "c01",
+      "canvas": [{ "id": "wfinal", "def": { "type": "countdown", "title": "Final", "target": "2027-01-15T09:00", "progress": false, "w": 3, "h": 2 } }],
+      "intent": "geri sayıma ilerleme çubuğu ekle",
+      "expected": { "action": "update", "targetId": "wfinal", "type": "countdown", "progress": true }
+    },
+    {
+      "id": "c02",
+      "canvas": [
+        { "id": "wnote", "def": { "type": "note", "title": "Not", "text": "x", "w": 3, "h": 2 } },
+        { "id": "wwx", "def": { "type": "weather", "title": "İstanbul hava durumu", "city": "İstanbul", "w": 3, "h": 2 } }
+      ],
+      "intent": "hava durumu kutusunu sil",
+      "expected": { "action": "delete", "targetId": "wwx" }
+    }
+  ]
+}
